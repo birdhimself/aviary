@@ -4,6 +4,15 @@ Aviary generates a family of bird logos from a shared set of curves. A preset pr
 
 Aviary is being migrated from a single-file prototype to a TypeScript workspace with a DOM-free renderer and a Vue editor. [`docs/migration.md`](docs/migration.md) describes the plan.
 
+## Run the Studio
+
+```sh
+pnpm install
+pnpm --filter @aviary/studio dev
+```
+
+Vite prints the address. The Studio is being rebuilt from the prototype: so far it has the presets, the name, colour and every slider, with a live preview drawn by `@aviary/core`. Switching presets asks before it discards edits. Light and dark mode follow the system, and the header toggles them.
+
 ## Run the prototype
 
 Open [`prototype/index.html`](prototype/index.html) directly in a modern browser. Everything runs locally. No build, server, account or network connection is required.
@@ -39,6 +48,8 @@ pnpm typecheck  # TypeScript in every package
 pnpm test       # Vitest in every package
 pnpm build      # build every package
 ```
+
+The Studio's build goes to `apps/studio/dist/`; `pnpm --filter @aviary/studio preview` serves it.
 
 `pnpm format` fixes lint and formatting issues where it can.
 

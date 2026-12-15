@@ -1,0 +1,30 @@
+{
+  "name": "@aviary/studio",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Aviary's editor for bird logos.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@iconify-json/lucide": "^1.2.166",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/test-utils": "^2.6.0",
+    "happy-dom": "^21.0.4",
+    "vite": "^8.4.2",
+    "vue-tsc": "^3.4.1"
+  },
+  "dependencies": {
+    "@aviary/core": "workspace:*",
+    "@aviary/plumage": "workspace:*",
+    "@nuxt/ui": "^4.13.2",
+    "tailwindcss": "^4.3.5",
+    "vue": "^3.5.47"
+  }
+}

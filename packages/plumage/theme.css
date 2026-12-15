@@ -1,0 +1,44 @@
+/*
+ * The Plumage theme for Nuxt UI: colours taken from the original Plumage
+ * Studio prototype. Import it after Tailwind and Nuxt UI, and pass the
+ * package's `ui` options to Nuxt UI's Vite plugin, which selects these
+ * colours.
+ */
+
+@theme static {
+  /* Primary: the prototype's deep green (#087952 is 700, #086846 is 800). */
+  --color-plumage-50: oklch(0.977 0.018 162);
+  --color-plumage-100: oklch(0.953 0.034 162);
+  --color-plumage-200: oklch(0.905 0.06 162);
+  --color-plumage-300: oklch(0.84 0.09 161);
+  --color-plumage-400: oklch(0.77 0.115 161);
+  --color-plumage-500: oklch(0.67 0.13 161);
+  --color-plumage-600: oklch(0.585 0.125 162);
+  --color-plumage-700: oklch(0.51 0.11 162);
+  --color-plumage-800: oklch(0.458 0.098 162);
+  --color-plumage-900: oklch(0.385 0.08 163);
+  --color-plumage-950: oklch(0.27 0.055 164);
+
+  /* Neutral: the prototype's greenish greys (#212824 is 900). */
+  --color-moss-50: oklch(0.977 0.003 160);
+  --color-moss-100: oklch(0.955 0.005 160);
+  --color-moss-200: oklch(0.925 0.006 160);
+  --color-moss-300: oklch(0.87 0.008 160);
+  --color-moss-400: oklch(0.72 0.012 160);
+  --color-moss-500: oklch(0.594 0.013 161);
+  --color-moss-600: oklch(0.51 0.014 160);
+  --color-moss-700: oklch(0.42 0.014 160);
+  --color-moss-800: oklch(0.33 0.013 160);
+  --color-moss-900: oklch(0.268 0.012 160);
+  --color-moss-950: oklch(0.2 0.01 160);
+}
+
+/* Deeper than Nuxt UI's default shades, as in the prototype. */
+:root {
+  --ui-primary: var(--ui-color-primary-700);
+  --ui-radius: 0.5rem;
+}
+
+.dark {
+  --ui-primary: var(--ui-color-primary-400);
+}

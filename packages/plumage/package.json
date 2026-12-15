@@ -1,0 +1,21 @@
+{
+  "name": "@aviary/plumage",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Plumage theme for Nuxt UI, until the external Plumage repository provides it.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./theme.css": "./theme.css"
+  },
+  "devDependencies": {
+    "@nuxt/ui": "^4.13.2"
+  },
+  "peerDependencies": {
+    "@nuxt/ui": "^4.13.2"
+  }
+}
