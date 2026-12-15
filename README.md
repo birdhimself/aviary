@@ -11,7 +11,14 @@ pnpm install
 pnpm --filter @aviary/studio dev
 ```
 
-Vite prints the address. The Studio is being rebuilt from the prototype: so far it has the presets, the name, colour and every slider, with a live preview drawn by `@aviary/core`. Switching presets asks before it discards edits. Light and dark mode follow the system, and the header toggles them.
+Vite prints the address. The Studio works like the prototype:
+
+1. Choose Plumage, Starling or Dovecote. Switching presets replaces the current design, so the Studio asks first when you have edits.
+2. Edit the name, colour and sliders. Use the inspection menu to check the tail, wing and head.
+3. Choose **Full logo** or **Bird only**, then **Export SVG**. Zoom, pan, inspection and canvas colour affect only the preview: the file is always the whole logo, exactly as `@aviary/core` draws it.
+4. Use **Save settings** to keep an editable JSON recipe. **Load settings** restores it, and also reads settings files saved by the prototype.
+
+Light and dark mode follow the system, and the header toggles them.
 
 ## Run the prototype
 
@@ -47,9 +54,12 @@ pnpm lint       # ESLint and Prettier
 pnpm typecheck  # TypeScript in every package
 pnpm test       # Vitest in every package
 pnpm build      # build every package
+pnpm test:e2e   # Playwright tests of the built Studio
 ```
 
 The Studio's build goes to `apps/studio/dist/`; `pnpm --filter @aviary/studio preview` serves it.
+
+The end-to-end tests use `$CHROMIUM`, otherwise, outside CI, `/usr/bin/chromium` if it exists, otherwise Playwright's own Chromium (`pnpm --filter @aviary/studio exec playwright install chromium`).
 
 `pnpm format` fixes lint and formatting issues where it can.
 
