@@ -64,6 +64,8 @@ The Studio's build goes to `apps/studio/dist/`; `pnpm --filter @aviary/studio pr
 
 The end-to-end tests use `$CHROMIUM`, otherwise, outside CI, `/usr/bin/chromium` if it exists, otherwise Playwright's own Chromium (`pnpm --filter @aviary/studio exec playwright install chromium`).
 
+The visual tests in `apps/studio/e2e/visual.spec.ts` load every recipe in [`fixtures/`](fixtures/README.md) into the built Studio, export both variants and compare them with the baseline: the bird's markup exactly, element by element, and the logo and its close-ups as Chromium draws them. A failing raster comparison writes the expected, actual and diff images to `apps/studio/test-results/`, which CI uploads as the `e2e-test-results` artifact.
+
 `pnpm format` fixes lint and formatting issues where it can.
 
 `pnpm logos` draws Aviary's own logo from [`logos/aviary.json`](logos/aviary.json) into `apps/studio/src/assets/`: edit the recipe, for example in the Studio with **Load settings** and **Save settings**, then run it. `pnpm logos --check`, which CI runs, fails when the committed files differ from what it draws.

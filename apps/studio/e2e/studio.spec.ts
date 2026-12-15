@@ -8,6 +8,7 @@ import {
   type Recipe,
 } from '@aviary/core'
 import { expect, test, type Page } from '@playwright/test'
+import { downloadFrom, loadSettings } from './helpers.ts'
 import {
   baseline,
   baselinePng,
@@ -27,28 +28,6 @@ const LEGACY: LegacyRecipe = {
 
 /** The share of differing pixels the baseline comparison allows, as in core. */
 const TOLERANCE = 0.001
-
-async function loadSettings(page: Page, name: string, contents: string) {
-  await page.getByTestId('settings-file').setInputFiles({
-    name,
-    mimeType: 'application/json',
-    buffer: Buffer.from(contents),
-  })
-}
-
-/** Clicks a button that downloads a file, and returns the file's name and text. */
-async function downloadFrom(page: Page, button: string) {
-  const [file] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: button }).click(),
-  ])
-  const chunks: Buffer[] = []
-  for await (const chunk of await file.createReadStream()) chunks.push(chunk)
-  return {
-    name: file.suggestedFilename(),
-    text: Buffer.concat(chunks).toString(),
-  }
-}
 
 async function choosePreset(page: Page, id: string) {
   await page.getByRole('button', { name: id, exact: true }).click()

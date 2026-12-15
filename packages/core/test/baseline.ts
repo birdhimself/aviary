@@ -100,3 +100,13 @@ export function expectViewBox(svg: string, reference: string): void {
     )
   })
 }
+
+/**
+ * An image of where two images of the same size differ, for a failure
+ * report: differing pixels in red over a faded copy of the first image.
+ */
+export function diffImage(a: PNG, b: PNG): PNG {
+  const out = new PNG({ width: a.width, height: a.height })
+  pixelmatch(a.data, b.data, out.data, a.width, a.height, { threshold: 0.1 })
+  return out
+}

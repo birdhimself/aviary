@@ -1,6 +1,6 @@
 # Fixtures
 
-Reference output captured from the prototype, [`prototype/index.html`](../prototype/index.html). The TypeScript port has to reproduce it: every recipe here is rendered by the new code and compared against the baseline.
+Reference output captured from the prototype, [`prototype/index.html`](../prototype/index.html). The TypeScript port has to reproduce it: every recipe here is rendered by the new code and compared against the baseline, in Node by `@aviary/core`'s tests and in Chromium through the Studio by its visual tests.
 
 ## Layout
 
