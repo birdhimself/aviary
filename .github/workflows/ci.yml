@@ -56,6 +56,15 @@ jobs:
       - name: End-to-end tests
         run: pnpm test:e2e
 
+      # Pushes to main publish the build checked above to GitHub Pages.
+      # The build uses relative asset URLs (`base: './'`), so it works
+      # under the project site's path.
+      - name: Upload Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: apps/studio/dist/
+
       # The visual tests write expected, actual and diff images here.
       - name: Upload end-to-end test results
         if: failure()
@@ -64,3 +73,32 @@ jobs:
           name: e2e-test-results
           path: apps/studio/test-results/
           retention-days: 7
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # Only this job may publish. Pages must use "GitHub Actions" as its
+    # source in the repository settings.
+    permissions:
+      pages: write
+      id-token: write
+
+    # One deployment at a time: a newer one waits rather than cancelling
+    # one that is already publishing. GitHub keeps only the newest waiting
+    # deployment, which supersedes older waiting ones anyway.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
