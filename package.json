@@ -13,9 +13,11 @@
     "test": "pnpm -r --if-present test",
     "test:e2e": "pnpm -r --if-present test:e2e",
     "build": "pnpm -r --if-present build",
-    "fixtures:baseline": "node scripts/capture-baseline.ts"
+    "fixtures:baseline": "node scripts/capture-baseline.ts",
+    "logos": "node scripts/logos.ts"
   },
   "devDependencies": {
+    "@aviary/core": "workspace:*",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",

@@ -37,6 +37,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Check generated logos
+        run: pnpm logos --check
+
       - name: Typecheck
         run: pnpm typecheck
 
