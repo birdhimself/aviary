@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Resvg } from '@resvg/resvg-js'
 import pixelmatch from 'pixelmatch'
+import { expect } from 'vitest'
 import { PNG } from 'pngjs'
 import { parseRecipe, type Recipe } from '../src/index.ts'
 import { hslToHex } from '../src/bird/shading.ts'
@@ -79,4 +80,23 @@ export function difference(a: PNG, b: PNG): number {
     threshold: 0.1,
   })
   return different / (a.width * a.height)
+}
+
+/**
+ * How far a viewBox number may be from the baseline's: the port writes
+ * the viewBox to three decimals, which alone is off by up to 0.0005, and
+ * the browser measured in single precision, about 0.00005 more.
+ */
+export const VIEWBOX_TOLERANCE = 0.001
+
+/** Fails unless both SVGs have the same viewBox within the tolerance. */
+export function expectViewBox(svg: string, reference: string): void {
+  const mine = viewBox(svg)
+  const theirs = viewBox(reference)
+  expect(mine).toHaveLength(4)
+  theirs.forEach((value, i) => {
+    expect(Math.abs(mine[i]! - value), `viewBox[${i}]`).toBeLessThanOrEqual(
+      VIEWBOX_TOLERANCE,
+    )
+  })
 }

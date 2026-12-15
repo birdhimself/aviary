@@ -5,6 +5,7 @@ import {
   baselinePng,
   closeups,
   difference,
+  expectViewBox,
   manifest,
   normalise,
   rasterise,
@@ -32,10 +33,7 @@ describe.each(manifest.recipes)('%s, bird only', (name) => {
   })
 
   it('fits the viewBox as the browser did', () => {
-    const mine = viewBox(svg)
-    viewBox(reference).forEach((value, i) => {
-      expect(mine[i]).toBeCloseTo(value, 3)
-    })
+    expectViewBox(svg, reference)
   })
 
   it('rasterises like the baseline', () => {
