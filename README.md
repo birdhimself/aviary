@@ -1,5 +1,7 @@
 # Aviary
 
+<img src="apps/studio/src/assets/aviary.svg" alt="Aviary" width="160">
+
 Aviary generates a family of bird logos from a shared set of curves. A preset provides a starting silhouette and palette. You can adjust the shape, colour and lettering, then export a transparent SVG.
 
 Aviary is being migrated from a single-file prototype to a TypeScript workspace with a DOM-free renderer and a Vue editor. [`docs/migration.md`](docs/migration.md) describes the plan.
@@ -36,6 +38,7 @@ Open [`prototype/index.html`](prototype/index.html) directly in a modern browser
 | `packages/core/`    | `@aviary/core`: settings, geometry, shading, lettering and SVG output. Runs in Node and the browser, no DOM. |
 | `packages/plumage/` | The Plumage Nuxt UI theme, until the shared Plumage repository provides it.                                  |
 | `apps/studio/`      | The editor, built with Vue, Vite and Nuxt UI.                                                                |
+| `logos/`            | Aviary's own logo as a recipe, drawn by `pnpm logos`.                                                        |
 | `fixtures/`         | Reference recipes and renders captured from the prototype.                                                   |
 | `prototype/`        | The original single-file editor, unchanged, as the baseline for the migration.                               |
 | `docs/`             | Design and migration notes.                                                                                  |
@@ -62,6 +65,8 @@ The Studio's build goes to `apps/studio/dist/`; `pnpm --filter @aviary/studio pr
 The end-to-end tests use `$CHROMIUM`, otherwise, outside CI, `/usr/bin/chromium` if it exists, otherwise Playwright's own Chromium (`pnpm --filter @aviary/studio exec playwright install chromium`).
 
 `pnpm format` fixes lint and formatting issues where it can.
+
+`pnpm logos` draws Aviary's own logo from [`logos/aviary.json`](logos/aviary.json) into `apps/studio/src/assets/`: edit the recipe, for example in the Studio with **Load settings** and **Save settings**, then run it. `pnpm logos --check`, which CI runs, fails when the committed files differ from what it draws.
 
 `pnpm fixtures:baseline` captures the reference output in [`fixtures/`](fixtures/README.md) from the prototype, in Chromium.
 

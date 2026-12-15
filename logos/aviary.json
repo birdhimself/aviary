@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "preset": "dovecote",
+  "name": "aviary",
+  "color": "#b9b3bc",
+  "bodyThickness": 95,
+  "tailLength": 85,
+  "tailFluffiness": 90,
+  "wingSpan": 106,
+  "wingAngle": 0,
+  "headAngle": 0,
+  "shading": 60,
+  "letterWeight": 5,
+  "letterSpacing": 95
+}
