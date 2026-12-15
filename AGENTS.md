@@ -1,4 +1,26 @@
-# workspace
+# Aviary
+
+Bird logo generator: a DOM-free renderer (`packages/core`) and a Vue 3 +
+Vite + Nuxt UI editor (`apps/studio`) in one pnpm workspace. The editor is
+plain Vue, not Nuxt. [`docs/migration.md`](docs/migration.md) holds the
+plan for porting `prototype/index.html`.
+
+## Rules
+
+- `prototype/index.html` stays byte-identical to the original prototype:
+  it is the baseline the port is compared against. Never format or edit it.
+- `packages/core` must not import Vue, Nuxt, DOM APIs or anything that
+  needs the network.
+- Keep `licenses/Poppins-OFL.txt` with the glyph data derived from Poppins.
+
+## Checks
+
+Run before opening a pull request; CI runs the same:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+```
 
 <!-- BEGIN STARLING SHARED RULES -->
 
