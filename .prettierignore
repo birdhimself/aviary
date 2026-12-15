@@ -1,0 +1,15 @@
+# Kept byte-identical to the original prototype.
+prototype/
+
+# Managed by Starling.
+.starling/
+.opencode/plugins/starling/
+.github/workflows/starling-commits.yml
+.agents/
+.claude/
+.codex/
+AGENTS.md
+
+pnpm-lock.yaml
+dist/
+coverage/
