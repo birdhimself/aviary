@@ -8,6 +8,8 @@ Aviary is being migrated from a single-file prototype to a TypeScript workspace 
 
 ## Run the Studio
 
+The Studio is online at <https://birdhimself.github.io/aviary/>, deployed by CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) after every push to `main` that passes its checks. To run it locally:
+
 ```sh
 pnpm install
 pnpm --filter @aviary/studio dev
