@@ -1,0 +1,28 @@
+#!/bin/sh
+# Starling: give Codex the active model identifier for attribution.
+# Called with the hook event name and the Codex hook payload on stdin.
+set -u
+case ${1:-} in
+UserPromptSubmit | SubagentStart) event=$1 ;;
+*) exit 2 ;;
+esac
+
+# Read the top-level model field. Tokenize JSON strings so quoted prompt
+# text and values in nested objects cannot supply the identifier.
+model=$(LC_ALL=C awk '
+	BEGIN { RS = "\001" }
+	{
+		while (match($0, /"([^"\\]|\\.)*"|[][{}]/)) {
+			token = substr($0, RSTART, RLENGTH)
+			$0 = substr($0, RSTART + RLENGTH)
+			if (token == "{" || token == "[") depth++
+			else if (token == "}" || token == "]") depth--
+			else if (depth == 1 && token == "\"model\"" && sub(/^[[:space:]]*:[[:space:]]*/, "")) {
+				if (match($0, /^"[A-Za-z0-9][A-Za-z0-9._:\/-]*"/)) print substr($0, 2, RLENGTH - 2)
+				exit
+			}
+		}
+	}
+') || exit 0
+[ -n "$model" ] || exit 0
+printf '{"hookSpecificOutput":{"hookEventName":"%s","additionalContext":"Codex reports this turn\047s exact model identifier: %s. Use the complete identifier when attributing this model\047s work."}}\n' "$event" "$model"

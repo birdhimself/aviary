@@ -1,0 +1,375 @@
+#!/bin/sh
+# Starling: put a Starling source into this repository.
+#
+#   integrate SOURCE VERSION
+#
+# Internal: install and update run it from the version being installed, so
+# every update uses the new version's integration. SOURCE is a Starling
+# checkout. In the repository around the current directory, it:
+#   - replaces .starling/ with SOURCE/.starling and writes .starling/VERSION
+#   - writes the shared rules into a managed block in AGENTS.md, replacing
+#     the old import; renames a lone CLAUDE.md and creates AGENTS.md if needed
+#   - links Starling's skills into .claude/skills/ and .agents/skills/ and
+#     removes links to skills Starling no longer has
+#   - replaces .opencode/plugins/starling/ with the OpenCode plugin, or
+#     removes it when the source has none
+#   - copies the workflows for the repository's forge, from
+#     .starling/workflows/github/ into .github/workflows/ or from
+#     .starling/workflows/forgejo/ into .forgejo/workflows/, with the default
+#     branch in place of main, and removes Starling workflows that are gone
+#     or were installed for the other forge
+#   - adds .starling/ to .prettierignore in a project that uses Prettier,
+#     and prints the rule that keeps Renovate off Starling's files
+#   - creates .claude/settings.json from .starling/claude-settings.json, or
+#     merges Starling's entries into it with jq
+#   - creates .agents/hooks.json from .starling/agents-hooks.json, or sets
+#     its "starling" hook set with jq, for Antigravity CLI
+#   - creates .codex/hooks.json from .starling/codex-hooks.json, or merges
+#     Starling's hooks into it with jq
+#   - activates Starling's git hooks
+# and prints a summary with the commit header to use, and a hint at the
+# adopt-starling skill where the project has a setup of its own or an
+# update brought new skills. It commits nothing.
+#
+# STARLING_JQ names the jq to use (tests set it to a missing command).
+#
+# Exit status: 0 done, 1 failed, 2 usage.
+
+set -u
+[ $# -eq 2 ] || {
+	echo "usage: integrate SOURCE VERSION" >&2
+	exit 2
+}
+src=$(CDPATH='' cd -- "$1" && pwd -P) && [ -d "$src/.starling" ] || {
+	echo "integrate: $1 is not a Starling checkout" >&2
+	exit 1
+}
+version=$2
+top=$(git rev-parse --show-toplevel 2>/dev/null) && cd "$top" || {
+	echo "integrate: not inside a git work tree" >&2
+	exit 1
+}
+
+notes=
+note() {
+	notes="$notes- $*
+"
+}
+
+old=$(cat .starling/VERSION 2>/dev/null) || old=
+
+# What was here before, for the hint at the adopt-starling skill: the
+# skills of the installed Starling, and whether the project has agent
+# instructions of its own. Its own skills are found while linking.
+old_skills=' '
+for skill in .starling/skills/*/; do
+	[ -d "$skill" ] && old_skills="$old_skills$(basename "$skill") "
+done
+own=
+[ ! -e AGENTS.md ] && [ ! -e CLAUDE.md ] || own=1
+added=
+
+# Render instructions before replacing the payload, so a damaged block
+# cannot leave a partial update. Preserve a lone CLAUDE.md's contents.
+instructions=AGENTS.md
+if [ ! -e AGENTS.md ] && [ ! -L AGENTS.md ] && [ -f CLAUDE.md ] && [ ! -L CLAUDE.md ]; then
+	instructions=CLAUDE.md
+fi
+if [ -L "$instructions" ] || { [ -e "$instructions" ] && [ ! -f "$instructions" ]; }; then
+	echo "integrate: $instructions must be a regular file" >&2
+	exit 1
+fi
+input=$instructions
+[ -f "$input" ] || input=/dev/null
+rendered=$(awk -v input="$input" -v title="# $(basename "$top")" '
+	BEGIN {
+		start = "<!-- BEGIN STARLING SHARED RULES -->"
+		stop = "<!-- END STARLING SHARED RULES -->"
+		legacy = "This repository also follows the shared rules in Starling; read them before starting any task: @.starling/AGENTS.md"
+		dual = legacy " @[Starling](.starling/AGENTS.md)"
+	}
+	FILENAME == ARGV[1] { rules = rules $0 "\n"; next }
+	{
+		line[++n] = $0
+		sub(/\r$/, "")
+		if ($0 == start) { if (first || last) bad = 1; first = n }
+		if ($0 == stop) { if (!first || last) bad = 1; last = n }
+		if (!heading && /^# /) heading = n
+	}
+	function block() { printf "%s\n\n%s\n%s\n", start, rules, stop }
+	END {
+		if (bad || (first && !last)) exit 1
+		# Match the old installer text even if a formatter wrapped it.
+		for (i = 1; i <= n; i++) {
+			if (i == first) { i = last; continue }
+			if (line[i] !~ /^This/) continue
+			paragraph = ""
+			for (j = i; j <= n; j++) {
+				part = line[j]
+				sub(/\r$/, "", part)
+				gsub(/[ \t]+/, " ", part)
+				sub(/^ /, "", part); sub(/ $/, "", part)
+				if (part == "") break
+				paragraph = (j == i ? part : paragraph " " part)
+				if (paragraph == legacy || paragraph == dual) {
+					old_first = i; old_last = j
+				}
+				if (index(dual, paragraph) != 1 || paragraph == dual) break
+			}
+			if (old_first) break
+		}
+		if (!first && old_first) {
+			first = old_first; last = old_last; old_first = 0
+		}
+		if (first) {
+			for (i = 1; i <= n; i++) {
+				if (i == first) { block(); i = last }
+				else if (i == old_first) i = old_last
+				else print line[i]
+			}
+		} else {
+			if (input == "/dev/null") { print title; print "" }
+			if (!heading) { block(); if (n && line[1] !~ /^[ \t]*$/) print "" }
+			for (i = 1; i <= n; i++) {
+				print line[i]
+				if (i == heading) {
+					print ""; block()
+					if (i < n && line[i+1] !~ /^[ \t]*$/) print ""
+				}
+			}
+		}
+	}' "$src/.starling/AGENTS.md" "$input" && printf '.') || {
+	echo "integrate: could not render shared rules in $instructions; check the Starling block markers" >&2
+	exit 1
+}
+
+# .starling/: remove, then copy, so that a script still running from the old
+# copy keeps reading its old file.
+rm -rf .starling && cp -R "$src/.starling" .starling || {
+	echo "integrate: cannot copy $src/.starling" >&2
+	exit 1
+}
+printf '%s\n' "$version" >.starling/VERSION
+
+if [ "$instructions" = CLAUDE.md ]; then
+	if git ls-files --error-unmatch CLAUDE.md >/dev/null 2>&1; then
+		git mv CLAUDE.md AGENTS.md || exit 1
+	else
+		mv CLAUDE.md AGENTS.md || exit 1
+	fi
+	note "Renamed CLAUDE.md to AGENTS.md: Claude Code and Codex both read AGENTS.md."
+elif [ -f CLAUDE.md ] && [ ! -L CLAUDE.md ]; then
+	note "CLAUDE.md exists next to AGENTS.md; the shared rules keep agent instructions in AGENTS.md."
+fi
+if [ "$rendered" != "$(cat AGENTS.md 2>/dev/null; printf '.')" ]; then
+	printf '%s' "${rendered%.}" >AGENTS.md || exit 1
+fi
+
+# Skill links. A link Starling made points into ../../.starling/skills/.
+for dir in .claude/skills .agents/skills; do
+	mkdir -p "$dir"
+	for link in "$dir"/*; do
+		[ -e "$link" ] || [ -L "$link" ] || continue
+		case $(readlink "$link" 2>/dev/null) in
+		../../.starling/skills/*) [ -e "$link" ] || rm "$link" ;;
+		*) own=1 ;;
+		esac
+	done
+	for skill in .starling/skills/*/; do
+		[ -d "$skill" ] || continue
+		name=$(basename "$skill")
+		link="$dir/$name"
+		case "$old_skills$added " in *" $name "*) ;; *) added="$added $name" ;; esac
+		if [ ! -e "$link" ] && [ ! -L "$link" ]; then
+			ln -s "../../.starling/skills/$name" "$link"
+		elif [ ! -L "$link" ] || [ "$(readlink "$link")" != "../../.starling/skills/$name" ]; then
+			note "$link belongs to the project, so Starling's $name skill is not linked there. Rename the project's skill: Starling's names are reserved."
+		fi
+	done
+done
+
+# OpenCode plugin. Starling owns .opencode/plugins/starling/ and replaces it
+# whole on every update; the project's other plugins stay.
+if [ -d .starling/opencode/plugins/starling ]; then
+	mkdir -p .opencode/plugins
+	rm -rf .opencode/plugins/starling
+	cp -R .starling/opencode/plugins/starling .opencode/plugins/starling
+elif [ -e .opencode/plugins/starling ] || [ -L .opencode/plugins/starling ]; then
+	rm -rf .opencode/plugins/starling
+fi
+
+# Workflows, for the forge the repository is on and with its default branch
+# in place of main. Without a remote the forge is unknown: GitHub's are
+# installed, and the next update corrects that.
+branch=$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null) && branch=${branch#origin/} || branch=main
+if ! forge=$(.starling/bin/forge kind 2>/dev/null); then
+	forge=github
+	note "The forge is unknown without an origin remote, so the workflows are GitHub's. On Forgejo, run .starling/bin/update again once the remote exists."
+fi
+for dir in .github/workflows .forgejo/workflows; do
+	for wf in "$dir"/starling-*.yml; do
+		[ -e "$wf" ] || continue
+		[ "$dir" = ".$forge/workflows" ] && [ -e ".starling/workflows/$forge/$(basename "$wf")" ] || rm "$wf"
+	done
+done
+for wf in .starling/workflows/"$forge"/*.yml; do
+	[ -e "$wf" ] || continue
+	mkdir -p ".$forge/workflows"
+	awk -v branch="$branch" '$0 == "      - main" { print "      - " branch; next } { print }' "$wf" \
+		>".$forge/workflows/$(basename "$wf")"
+done
+[ "$branch" = main ] || note "The workflows run on pushes to $branch, this repository's default branch."
+
+# Prettier. Every update replaces .starling/ and the OpenCode plugin, so a
+# project that formats its tree must leave them alone; Prettier reads
+# .prettierignore.
+prettier=
+for f in .prettierrc .prettierrc.* prettier.config.* .prettierignore; do
+	[ ! -e "$f" ] || prettier=1
+done
+[ ! -f package.json ] || ! grep -q '"prettier"' package.json || prettier=1
+if [ -n "$prettier" ]; then
+	starling_ignored=1 plugin_ignored=1
+	grep -Eqs '^/?\.starling(/(\*\*)?)?[[:space:]]*$' .prettierignore || starling_ignored=0
+	grep -Eqs '^/?\.opencode/plugins/starling(/(\*\*)?)?[[:space:]]*$' .prettierignore ||
+		plugin_ignored=0
+	if [ "$starling_ignored" = 0 ] || [ "$plugin_ignored" = 0 ]; then
+		if [ -s .prettierignore ]; then
+			[ -z "$(tail -c 1 .prettierignore)" ] || echo >>.prettierignore
+			echo >>.prettierignore
+		fi
+		if [ "$starling_ignored" = 0 ] && [ "$plugin_ignored" = 0 ]; then
+			printf '%s\n' "# Starling's files are managed by Starling and replaced on every update." \
+				>>.prettierignore
+		fi
+		[ "$starling_ignored" = 1 ] || printf '%s\n' .starling/ >>.prettierignore
+		[ "$plugin_ignored" = 1 ] || printf '%s\n' .opencode/plugins/starling/ >>.prettierignore
+	fi
+fi
+
+# Renovate. Starling bumps the actions it pins, and every update replaces
+# .starling/ and the workflows it installs, so Renovate should propose no
+# changes there. sh and awk cannot edit JSON5 safely: print the rule.
+renovate=
+for f in renovate.json renovate.json5 .github/renovate.json .github/renovate.json5 \
+	.gitlab/renovate.json .gitlab/renovate.json5 .renovaterc .renovaterc.json .renovaterc.json5; do
+	[ -f "$f" ] && renovate=$f && break
+done
+[ -n "$renovate" ] || [ ! -f package.json ] || ! grep -q '"renovate"[[:space:]]*:' package.json ||
+	renovate=package.json
+rule="{\"matchFileNames\": [\".starling/**\", \".$forge/workflows/starling-*.yml\"], \"enabled\": false}"
+if [ -n "$renovate" ] && ! grep -qF ".$forge/workflows/starling-" "$renovate"; then
+	note "Renovate is set up in $renovate. Starling updates the actions it pins and replaces its files on every update, so add this rule to the packageRules there:
+  $rule"
+fi
+
+# Claude Code settings. Starling owns its attribution keys and every hook
+# command under .starling/bin/; the project's other settings stay. Earlier
+# versions set attribution.commit and attribution.pr to "", which makes
+# Claude Code tell agents to leave out the lines the shared rules ask for,
+# so those are removed; any other value is the project's own and stays.
+jq=${STARLING_JQ:-jq}
+merge_hooks='
+.hooks = (
+	((.hooks // {}) | with_entries(.value |= [.[] | .hooks |= map(select(starling | not)) | select((.hooks | length) > 0)]))
+	| reduce ($s[0].hooks | to_entries[]) as $e (.; .[$e.key] = ((.[$e.key] // []) + $e.value))
+	| with_entries(select((.value | length) > 0))
+)'
+filter='
+def starling: (.command? // "") | test("\\.starling/bin/");
+.attribution = (((.attribution // {}) + $s[0].attribution)
+	| with_entries(select(((.key == "commit" or .key == "pr") and .value == "") | not)))
+| '"$merge_hooks"
+mkdir -p .claude
+if [ ! -e .claude/settings.json ]; then
+	cp .starling/claude-settings.json .claude/settings.json
+elif command -v "$jq" >/dev/null 2>&1 &&
+	merged=$("$jq" --slurpfile s .starling/claude-settings.json "$filter" .claude/settings.json); then
+	if [ "$merged" != "$(cat .claude/settings.json)" ]; then
+		printf '%s\n' "$merged" >.claude/settings.json
+		[ -z "$prettier" ] ||
+			note "jq rewrote .claude/settings.json to merge Starling's entries. If Prettier formats it, run Prettier on it before committing."
+	fi
+else
+	note "Merge .starling/claude-settings.json into .claude/settings.json by hand (jq is missing or could not read the file): Starling's attribution keys, without an empty attribution.commit or attribution.pr, and its hooks in place of any hook commands under .starling/bin/."
+fi
+
+# Antigravity CLI hooks. It runs every named hook set in .agents/hooks.json,
+# from .agents/; Starling owns the set named "starling", the project the
+# others.
+if [ ! -e .agents/hooks.json ]; then
+	cp .starling/agents-hooks.json .agents/hooks.json
+elif command -v "$jq" >/dev/null 2>&1 &&
+	merged=$("$jq" --slurpfile s .starling/agents-hooks.json '.starling = $s[0].starling' .agents/hooks.json); then
+	if [ "$merged" != "$(cat .agents/hooks.json)" ]; then
+		printf '%s\n' "$merged" >.agents/hooks.json
+		[ -z "$prettier" ] ||
+			note "jq rewrote .agents/hooks.json to set Starling's hooks. If Prettier formats it, run Prettier on it before committing."
+	fi
+else
+	note "Set the \"starling\" entry of .agents/hooks.json to the one in .starling/agents-hooks.json by hand (jq is missing or could not read the file)."
+fi
+
+# Starling owns every Codex hook whose command is under .starling/bin/ or
+# whose status message starts with "Starling: ", so a hook that a later
+# version rewords or retires is replaced too. Project commands stay, even
+# those in the same hook group.
+filter='
+def starling: ((.command? // "") | test("\\.starling/bin/"))
+	or ((.statusMessage? // "") | startswith("Starling: "));
+select(length == 1 and (.[0] | type) == "object") | .[0] |
+'"$merge_hooks"
+mkdir -p .codex || exit 1
+codex_hooks_changed=
+if [ ! -e .codex/hooks.json ]; then
+	cp .starling/codex-hooks.json .codex/hooks.json || exit 1
+	codex_hooks_changed=1
+elif command -v "$jq" >/dev/null 2>&1 &&
+	merged=$("$jq" -es --slurpfile s .starling/codex-hooks.json "$filter" .codex/hooks.json 2>/dev/null); then
+	if [ "$merged" != "$(cat .codex/hooks.json)" ]; then
+		printf '%s\n' "$merged" >.codex/hooks.json || exit 1
+		codex_hooks_changed=1
+		[ -z "$prettier" ] ||
+			note "jq rewrote .codex/hooks.json to merge Starling's hooks. If Prettier formats it, run Prettier on it before committing."
+	fi
+else
+	note "Merge .starling/codex-hooks.json into .codex/hooks.json by hand (jq is missing or could not read the file)."
+fi
+if [ -n "$codex_hooks_changed" ]; then
+	note "In Codex, open /hooks in a trusted project to review and trust Starling's hooks."
+fi
+
+# Git hooks.
+activation=$(.starling/bin/activate-hooks 2>&1)
+case $? in
+0) ;;
+1) note "$(printf '%s\n' "$activation" | sed '2,$s/^/  /')" ;;
+*) note "Could not activate Starling's git hooks: $activation" ;;
+esac
+
+# Summary.
+if [ -z "$old" ]; then
+	echo "Installed Starling $version."
+	header="build: install Starling $version"
+elif [ "$old" = "$version" ]; then
+	echo "Reinstalled Starling $version."
+	header="build: update Starling to $version"
+else
+	echo "Updated Starling from $old to $version."
+	header="build: update Starling to $version"
+fi
+changes=$(git status --short -- .starling AGENTS.md CLAUDE.md .claude .agents .codex .opencode .github/workflows .forgejo/workflows .prettierignore)
+if [ -z "$changes" ]; then
+	echo "Nothing changed."
+else
+	printf '\nChanged:\n%s\n' "$changes"
+fi
+[ -z "$notes" ] || printf '\nNotes:\n%s' "$notes"
+[ -z "$changes" ] || printf '\nReview the changes, then commit them, e.g. with the commit-changes skill:\n  %s\n' "$header"
+if [ -z "$old" ]; then
+	[ -z "$own" ] || printf '\n%s\n  %s\n' \
+		"This repository has agent instructions or skills of its own. The adopt-starling skill compares them with Starling's and proposes what to replace, keep or move into policy files:" \
+		".starling/skills/adopt-starling/SKILL.md"
+elif [ -n "$added" ]; then
+	printf '\nNew skills:%s. The adopt-starling skill checks whether they replace skills of this repository.\n' "$added"
+fi

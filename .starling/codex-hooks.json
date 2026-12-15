@@ -1,0 +1,49 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "top=$(git rev-parse --show-toplevel 2>/dev/null) && [ -f \"$top/.starling/bin/activate-hooks\" ] && sh \"$top/.starling/bin/activate-hooks\" || true",
+            "statusMessage": "Starling: Activate git hooks"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "top=$(git rev-parse --show-toplevel 2>/dev/null) && [ -f \"$top/.starling/bin/codex-model-context\" ] || exit 0; exec sh \"$top/.starling/bin/codex-model-context\" UserPromptSubmit",
+            "statusMessage": "Starling: Read active model"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "top=$(git rev-parse --show-toplevel 2>/dev/null) && [ -f \"$top/.starling/bin/codex-model-context\" ] || exit 0; exec sh \"$top/.starling/bin/codex-model-context\" SubagentStart",
+            "statusMessage": "Starling: Read active model"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "top=$(git rev-parse --show-toplevel 2>/dev/null) && [ -f \"$top/.starling/bin/deny-hook-bypass\" ] || exit 0; exec sh \"$top/.starling/bin/deny-hook-bypass\"",
+            "statusMessage": "Starling: Check git command"
+          }
+        ]
+      }
+    ]
+  }
+}
