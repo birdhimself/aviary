@@ -1,12 +1,15 @@
 import { buildBird, serializeBird } from './bird/render.ts'
+import { union } from './bounds.ts'
 import { validateRecipe, type Recipe } from './recipe.ts'
+import { layoutWordmark, serializeWordmark } from './wordmark/layout.ts'
 
 export interface LogoOptions {
   /**
-   * What to draw. Only the bird for now; the full logo with its wordmark
-   * follows with the lettering.
+   * What to draw: `full`, the default, is the bird with the recipe's name
+   * underneath; `bird` is the bird alone. A blank name draws the bird
+   * alone either way.
    */
-  variant?: 'bird'
+  variant?: 'full' | 'bird'
   /**
    * Starts every ID in the SVG, so that several SVGs inline on one page
    * keep their gradient and clip references apart. Letters, digits, `-`
@@ -31,8 +34,8 @@ export function generateLogo(
   recipe: Recipe,
   options: LogoOptions = {},
 ): string {
-  const { variant = 'bird', idPrefix = 'aviary' } = options
-  if (variant !== 'bird') {
+  const { variant = 'full', idPrefix = 'aviary' } = options
+  if (variant !== 'full' && variant !== 'bird') {
     throw new RangeError(`Unsupported logo variant "${String(variant)}".`)
   }
   if (!ID_PREFIX.test(idPrefix)) {
@@ -40,8 +43,13 @@ export function generateLogo(
       `Invalid idPrefix "${idPrefix}": use letters, digits, "-" and "_", starting with a letter.`,
     )
   }
-  const bird = buildBird(validateRecipe(recipe))
-  const { minX, minY, maxX, maxY } = bird.bounds
+  const valid = validateRecipe(recipe)
+  const bird = buildBird(valid)
+  const wordmark =
+    variant === 'full' ? layoutWordmark(valid, bird.bounds) : null
+  const { minX, minY, maxX, maxY } = wordmark
+    ? union(bird.bounds, wordmark.bounds)
+    : bird.bounds
   const viewBox = [
     minX - PADDING,
     minY - PADDING,
@@ -53,6 +61,7 @@ export function generateLogo(
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">` +
     serializeBird(bird, idPrefix) +
+    (wordmark ? serializeWordmark(wordmark) : '') +
     '</svg>'
   )
 }

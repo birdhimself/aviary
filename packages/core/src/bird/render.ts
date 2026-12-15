@@ -1,5 +1,5 @@
 import type { Recipe } from '../recipe.ts'
-import { EMPTY_BOX, pathBounds, union, type Box } from './bounds.ts'
+import { EMPTY_BOX, pathBounds, union, type Box } from '../bounds.ts'
 import { createGeometry, type Point } from './geometry.ts'
 import { createInk, LAYERS, SILHOUETTE } from './shading.ts'
 
