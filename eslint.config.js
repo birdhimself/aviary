@@ -41,5 +41,10 @@ export default defineConfig(
       ],
     },
   },
+  {
+    // Tests index fixtures they know to exist.
+    files: ['**/test/**'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
   prettier,
 )
