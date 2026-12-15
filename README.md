@@ -1,0 +1,49 @@
+# Aviary
+
+Aviary generates a family of bird logos from a shared set of curves. A preset provides a starting silhouette and palette. You can adjust the shape, colour and lettering, then export a transparent SVG.
+
+Aviary is being migrated from a single-file prototype to a TypeScript workspace with a DOM-free renderer and a Vue editor. [`docs/migration.md`](docs/migration.md) describes the plan.
+
+## Run the prototype
+
+Open [`prototype/index.html`](prototype/index.html) directly in a modern browser. Everything runs locally. No build, server, account or network connection is required.
+
+1. Choose Plumage, Starling or Dovecote. Switching presets replaces the current edits, so save your settings first.
+2. Edit the name, colour and sliders. Use the inspection menu to check the tail, wing and head.
+3. Choose **Full logo** or **Bird only**, then **Export SVG**. Zoom, pan and canvas colour affect only the preview.
+4. Use **Save settings** to keep an editable JSON recipe. **Load settings** restores it. SVG files cannot be reimported as recipes.
+
+## Repository layout
+
+| Location            | Contents                                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `packages/core/`    | `@aviary/core`: settings, geometry, shading, lettering and SVG output. Runs in Node and the browser, no DOM. |
+| `packages/plumage/` | The Plumage Nuxt UI theme, until the shared Plumage repository provides it.                                  |
+| `apps/studio/`      | The editor, built with Vue, Vite and Nuxt UI.                                                                |
+| `fixtures/`         | Reference recipes and renders captured from the prototype.                                                   |
+| `prototype/`        | The original single-file editor, unchanged, as the baseline for the migration.                               |
+| `docs/`             | Design and migration notes.                                                                                  |
+| `licenses/`         | Licences of third-party material, such as the Poppins font the glyphs were derived from.                     |
+
+The packages and the app are added as the migration proceeds.
+
+## Development
+
+Tool versions are pinned in [`mise.toml`](mise.toml). With [mise](https://mise.jdx.dev/):
+
+```sh
+mise install
+pnpm install
+pnpm lint       # ESLint and Prettier
+pnpm typecheck  # TypeScript in every package
+pnpm test       # Vitest in every package
+pnpm build      # build every package
+```
+
+`pnpm format` fixes lint and formatting issues where it can.
+
+## Licences
+
+Aviary is licensed under the [MIT License](LICENSE).
+
+The lettering uses glyph outlines derived from [Poppins](https://github.com/itfoundry/Poppins) Regular, © 2020 The Poppins Project Authors, licensed under the SIL Open Font License 1.1: see [`licenses/Poppins-OFL.txt`](licenses/Poppins-OFL.txt).
