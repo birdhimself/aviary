@@ -45,3 +45,10 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      # Uses the Chromium that matches the installed Playwright.
+      - name: Install Chromium for end-to-end tests
+        run: pnpm --filter @aviary/studio exec playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        run: pnpm test:e2e
