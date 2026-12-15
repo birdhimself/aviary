@@ -1,0 +1,27 @@
+{
+  "size": 180,
+  "regions": {
+    "tail": [279, 329],
+    "wing": [355, 242],
+    "head": [453, 162],
+    "chest": [420, 280]
+  },
+  "renders": {
+    "plumage": ["tail", "wing", "head"],
+    "starling": ["tail", "wing", "head", "chest"],
+    "dovecote": ["tail", "wing", "head"],
+    "starling-thin": ["chest", "head"],
+    "starling-thin-head-min": ["chest", "head"],
+    "starling-thin-head-max": ["chest", "head"],
+    "plumage-tail-short-sparse": ["tail"],
+    "plumage-tail-short-full": ["tail"],
+    "plumage-tail-long-sparse": ["tail"],
+    "plumage-tail-long-full": ["tail"],
+    "plumage-wing-min": ["wing"],
+    "plumage-wing-max": ["wing"],
+    "starling-wing-min": ["wing"],
+    "starling-wing-max": ["wing"],
+    "dovecote-wing-min": ["wing"],
+    "dovecote-wing-max": ["wing"]
+  }
+}
