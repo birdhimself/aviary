@@ -10,6 +10,8 @@ export default defineConfig(
   globalIgnores([
     '**/dist/',
     '**/coverage/',
+    '**/test-results/',
+    '**/playwright-report/',
     'prototype/',
     '.starling/',
     '.opencode/plugins/starling/',
@@ -57,7 +59,7 @@ export default defineConfig(
   },
   {
     // Tests index fixtures they know to exist.
-    files: ['**/test/**'],
+    files: ['**/test/**', '**/e2e/**'],
     rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
   },
   prettier,

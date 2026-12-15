@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { generateLogo, getPreset } from '@aviary/core'
 
-const emit = defineEmits<{ reset: [] }>()
+const emit = defineEmits<{ reset: []; export: [] }>()
 
 const brand = generateLogo(getPreset('plumage'), {
   variant: 'bird',
@@ -26,6 +26,11 @@ const brand = generateLogo(getPreset('plumage'), {
         icon="i-lucide-rotate-ccw"
         label="Reset"
         @click="emit('reset')"
+      />
+      <UButton
+        icon="i-lucide-download"
+        label="Export SVG"
+        @click="emit('export')"
       />
     </div>
   </header>

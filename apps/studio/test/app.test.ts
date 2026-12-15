@@ -12,7 +12,7 @@ const stage = () => document.querySelector('[data-testid="stage"] svg')!
 
 /** Checks that the preview shows exactly what core draws for the recipe. */
 function expectPreview(recipe: Recipe) {
-  const svg = generateLogo(recipe, { idPrefix: 'preview' })
+  const svg = generateLogo(recipe)
   expect(stage().outerHTML).toBe(
     new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement
       .outerHTML,
