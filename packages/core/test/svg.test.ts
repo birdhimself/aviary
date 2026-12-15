@@ -1,6 +1,6 @@
 import { DOMParser, type Element } from '@xmldom/xmldom'
 import { describe, expect, it } from 'vitest'
-import { pathBounds } from '../src/bird/bounds.ts'
+import { pathBounds } from '../src/bounds.ts'
 import { hslToHex } from '../src/bird/shading.ts'
 import {
   FIELDS,
@@ -51,7 +51,20 @@ function checkSvg(svg: string, idPrefix: string): void {
         for (const n of value.match(/[^A-Za-z ]+/g) ?? [])
           expect(n, name).toMatch(NUMBER)
       }
-      if (name === 'stop-color') expect(value).toMatch(/^#[0-9a-f]{6}$/)
+      if (
+        ['stop-color', 'fill', 'stroke'].includes(name) &&
+        !/^url/.test(value)
+      ) {
+        expect(value, name).toMatch(/^#[0-9a-f]{6}$/)
+      }
+      if (name === 'stroke-width') expect(value, name).toMatch(NUMBER)
+      if (name === 'transform') {
+        expect(value, name).toMatch(
+          /^((translate|scale)\(-?[\d.e-]+ -?[\d.e-]+\) ?)+$/,
+        )
+        for (const n of value.match(/-?[\d.]+(e-?\d+)?/g) ?? [])
+          expect(n, name).toMatch(NUMBER)
+      }
     }
   }
 }
@@ -74,6 +87,13 @@ describe('generated SVG', () => {
     for (let i = 0; i < 200; i++) {
       const fuzzed: Recipe = {
         ...getPreset(PRESET_IDS[i % 3]!),
+        name: Array.from({ length: Math.floor(next() * 30) }, () =>
+          String.fromCodePoint(
+            next() < 0.9
+              ? 32 + Math.floor(next() * 95)
+              : Math.floor(next() * 0x1ffff),
+          ),
+        ).join(''),
         color: `#${Math.floor(next() * 0xffffff)
           .toString(16)
           .padStart(6, '0')}`,
@@ -107,8 +127,8 @@ describe('generated SVG', () => {
     expect(generateLogo(recipe)).toBe(generateLogo(structuredClone(recipe)))
   })
 
-  it('pads the artwork in its viewBox', () => {
-    const svg = generateLogo(getPreset('plumage'))
+  it('pads the bird in its viewBox', () => {
+    const svg = generateLogo(getPreset('plumage'), { variant: 'bird' })
     const [x, y, width, height] = /viewBox="([^"]+)"/
       .exec(svg)![1]!
       .split(' ')
@@ -125,7 +145,7 @@ describe('generated SVG', () => {
     expect(svg).toMatch(
       /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="[^"]+">/,
     )
-    expect(svg).not.toMatch(/<rect|width=|height=/)
+    expect(svg).not.toMatch(/<rect|\swidth=|\sheight=/)
   })
 })
 
@@ -145,10 +165,18 @@ describe('generateLogo', () => {
     },
   )
 
-  it('rejects variants it cannot draw yet', () => {
+  it('rejects variants it does not know', () => {
     expect(() =>
-      generateLogo(getPreset('plumage'), { variant: 'full' as 'bird' }),
-    ).toThrow(/Unsupported logo variant "full"/)
+      generateLogo(getPreset('plumage'), { variant: 'mono' as 'bird' }),
+    ).toThrow(/Unsupported logo variant "mono"/)
+  })
+
+  it('draws the full logo by default', () => {
+    const recipe = getPreset('plumage')
+    expect(generateLogo(recipe)).toBe(generateLogo(recipe, { variant: 'full' }))
+    expect(generateLogo(recipe)).not.toBe(
+      generateLogo(recipe, { variant: 'bird' }),
+    )
   })
 })
 
@@ -183,6 +211,15 @@ describe('pathBounds', () => {
 
   it('reads implicitly repeated commands and exponents', () => {
     expect(pathBounds('M0 0L1 1 2 3e1')).toMatchObject({ maxX: 2, maxY: 30 })
+  })
+
+  it('reads horizontal and vertical lines', () => {
+    expect(pathBounds('M1 1H-4V7 8H2Z')).toEqual({
+      minX: -4,
+      minY: 1,
+      maxX: 2,
+      maxY: 8,
+    })
   })
 
   it('rejects numbers after Z instead of looping', () => {

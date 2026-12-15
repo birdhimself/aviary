@@ -41,12 +41,15 @@ parseRecipe(text) // the same recipe
 ```ts
 import { generateLogo, getPreset } from '@aviary/core'
 
-const svg = generateLogo(getPreset('starling'), { idPrefix: 'header-logo' })
+const full = generateLogo(getPreset('starling'), { idPrefix: 'header-logo' })
+const bird = generateLogo(getPreset('starling'), { variant: 'bird' })
 ```
 
-`generateLogo` returns a standalone SVG document with a transparent background, no fixed size, and a viewBox fitted to the artwork plus 10 units of padding. Its bounds come from the exact extrema of the paths, so it needs no browser. Every gradient and clip ID starts with `idPrefix` (default `aviary`), so give each SVG inlined on the same page its own prefix. For now it draws the bird only (`variant: 'bird'`); the wordmark follows.
+`generateLogo` returns a standalone SVG document with a transparent background, no fixed size, and a viewBox fitted to the artwork plus 10 units of padding. `variant: 'full'`, the default, draws the recipe's name under the bird; `variant: 'bird'` draws the bird alone, as does a blank name. Every gradient and clip ID starts with `idPrefix` (default `aviary`), so give each SVG inlined on the same page its own prefix.
 
-The geometry and shading are the prototype's, ported operation for operation: for every fixture recipe, the paths and gradients equal the prototype's export exactly. One deliberate difference: colours are written in hex, rounded as browsers round them, instead of the prototype's fractional `hsl()`, which some renderers (such as resvg) cannot read.
+The lettering is outlined: glyphs derived from Poppins Regular for printable ASCII (see [`licenses/Poppins-OFL.txt`](../../licenses/Poppins-OFL.txt)), with any other character drawn as `?`. It is centred under the bird and scaled down to the bird's width when the name is long. The bounds come from the exact extrema of the paths and the glyphs' transforms, so no browser is needed. As in the prototype, they cover the lettering's outlines but not its stroke, which the padding absorbs.
+
+The geometry, shading and lettering are the prototype's, ported operation for operation: for every fixture recipe, the paths and gradients equal the prototype's export exactly, and the lettering's placement and the viewBox agree to within 0.001. One deliberate difference: colours are written in hex, rounded as browsers round them, instead of the prototype's `hsl()` and `rgb()`: some renderers, such as resvg, cannot read its fractional `hsl()`.
 
 ## Loading
 

@@ -58,12 +58,20 @@ function at(p: Curve, t: number): number {
   return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d
 }
 
-const ARGUMENTS: Record<string, number> = { M: 2, L: 2, Q: 4, C: 6, Z: 0 }
+const ARGUMENTS: Record<string, number> = {
+  M: 2,
+  L: 2,
+  H: 1,
+  V: 1,
+  Q: 4,
+  C: 6,
+  Z: 0,
+}
 
 /**
  * The exact bounding box of a path's geometry, curve extrema included.
- * Supports the absolute commands the renderer writes: M, L, Q, C and Z,
- * with implicit repetition.
+ * Supports the absolute commands the bird and the glyphs use: M, L, H, V,
+ * Q, C and Z, with implicit repetition.
  */
 export function pathBounds(d: string): Box {
   const tokens = d.match(/[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/g) ?? []
@@ -100,6 +108,12 @@ export function pathBounds(d: string): Box {
       continue
     }
     const args = Array.from({ length: count }, number)
+    if (command === 'H' || command === 'V') {
+      if (command === 'H') x = args[0] as number
+      else y = args[0] as number
+      include(x, y)
+      continue
+    }
     if (command === 'M' || command === 'L') {
       ;[x, y] = args as [number, number]
       if (command === 'M') {

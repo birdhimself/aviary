@@ -15,9 +15,10 @@ plan for porting `prototype/index.html`.
   types: relative imports name the `.ts` file, and only erasable syntax is
   allowed. Recipes in schema version 1 list every field; a format change
   means a new `schemaVersion` and an importer for the old one.
-- The bird's geometry and shading in `packages/core/src/bird/` follow the
-  prototype operation for operation, and tests compare the paths and
-  gradients with the baseline exactly. Do not reorder or simplify that
+- The bird's geometry and shading in `packages/core/src/bird/` and the
+  lettering in `packages/core/src/wordmark/` follow the prototype
+  operation for operation, and tests compare the paths, gradients and
+  glyphs with the baseline exactly. Do not reorder or simplify that
   arithmetic: an intended change to the artwork needs a new baseline from
   the maintainer, not an edited test.
 - Keep `licenses/Poppins-OFL.txt` with the glyph data derived from Poppins.

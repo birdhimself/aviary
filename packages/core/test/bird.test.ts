@@ -23,7 +23,10 @@ import {
 const TOLERANCE = 0.001
 
 describe.each(manifest.recipes)('%s, bird only', (name) => {
-  const svg = generateLogo(recipe(name), { idPrefix: 'test' })
+  const svg = generateLogo(recipe(name), {
+    variant: 'bird',
+    idPrefix: 'test',
+  })
   const reference = baseline(`${name}.bird.svg`)
 
   it('draws exactly what the prototype drew', () => {
@@ -58,7 +61,10 @@ describe.each(manifest.recipes)('%s, bird only', (name) => {
 describe('the raster comparison', () => {
   it('notices a changed shape', () => {
     const png = baselinePng('plumage.bird.png')
-    const changed = generateLogo({ ...recipe('plumage'), wingAngle: 4 })
+    const changed = generateLogo(
+      { ...recipe('plumage'), wingAngle: 4 },
+      { variant: 'bird' },
+    )
     const rendered = rasterise(
       changed.replace(
         /viewBox="[^"]+"/,
@@ -73,7 +79,10 @@ describe('the raster comparison', () => {
   it('notices a changed colour', () => {
     const png = baselinePng('plumage.bird.png')
     const rendered = rasterise(
-      generateLogo({ ...recipe('plumage'), color: '#ff7914' }),
+      generateLogo(
+        { ...recipe('plumage'), color: '#ff7914' },
+        { variant: 'bird' },
+      ),
       png.width,
       png.height,
     )
