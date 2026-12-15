@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Node runs these sources directly by stripping their types, so imports
+    // name the .ts file and only erasable syntax is allowed. No DOM and no
+    // Node types: core must run in both without either.
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "lib": ["ES2024"],
+    "types": []
+  },
+  "include": ["src"]
+}
