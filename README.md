@@ -42,6 +42,8 @@ pnpm build      # build every package
 
 `pnpm format` fixes lint and formatting issues where it can.
 
+`pnpm fixtures:baseline` captures the reference output in [`fixtures/`](fixtures/README.md) from the prototype, in Chromium.
+
 ## Licences
 
 Aviary is licensed under the [MIT License](LICENSE).
