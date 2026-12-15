@@ -11,12 +11,13 @@ it('loads in plain Node through the package name', () => {
     [
       '--input-type=module',
       '--eval',
-      "const core = await import('@aviary/core'); console.log(JSON.stringify(core.getPreset('starling')))",
+      "const core = await import('@aviary/core'); console.log(JSON.stringify({ ...core.getPreset('starling'), svg: core.generateLogo(core.getPreset('starling')).slice(0, 4) }))",
     ],
     { cwd: join(import.meta.dirname, '..'), encoding: 'utf8' },
   )
   expect(JSON.parse(output)).toMatchObject({
     preset: 'starling',
     bodyThickness: 76,
+    svg: '<svg',
   })
 })

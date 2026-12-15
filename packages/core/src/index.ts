@@ -19,3 +19,4 @@ export {
   validateRecipe,
   type Recipe,
 } from './recipe.ts'
+export { generateLogo, PADDING, type LogoOptions } from './logo.ts'
