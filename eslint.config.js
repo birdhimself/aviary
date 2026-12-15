@@ -23,5 +23,23 @@ export default defineConfig(
       globals: { ...globals.node },
     },
   },
+  {
+    // Core runs in Node and the browser alike, without a framework.
+    files: ['packages/core/src/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['node:*', 'vue', 'vue/*', 'nuxt', '@nuxt/*', '@vue/*'],
+              message:
+                'packages/core must not depend on Node, Vue or Nuxt: it runs in Node and the browser alike.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   prettier,
 )
