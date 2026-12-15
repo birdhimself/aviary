@@ -1,0 +1,30 @@
+{
+  "prototype": "prototype/index.html",
+  "browser": "Chromium 156.0.8078.149",
+  "rasterSize": 512,
+  "closeupSize": 720,
+  "recipes": [
+    "descenders",
+    "dovecote",
+    "dovecote-wing-max",
+    "dovecote-wing-min",
+    "empty-name",
+    "fallback",
+    "long-name",
+    "plumage",
+    "plumage-max",
+    "plumage-min",
+    "plumage-tail-long-full",
+    "plumage-tail-long-sparse",
+    "plumage-tail-short-full",
+    "plumage-tail-short-sparse",
+    "plumage-wing-max",
+    "plumage-wing-min",
+    "starling",
+    "starling-thin",
+    "starling-thin-head-max",
+    "starling-thin-head-min",
+    "starling-wing-max",
+    "starling-wing-min"
+  ]
+}
